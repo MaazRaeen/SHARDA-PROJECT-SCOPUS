@@ -1,0 +1,19 @@
+# Dependencies
+node_modules/
+
+# Angular / Frontend
+.angular/
+FrontEnd/.angular/
+dist/
+.vite/
+
+# Build / cache
+.cache/
+
+# Env
+.env
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini

@@ -1,0 +1,151 @@
+<div class="landing-container">
+  <!-- Header -->
+  <header class="landing-header">
+    <div class="logo-section">
+      <div class="logo">📚</div>
+      <div class="brand-text">
+        <h1>Sharda University</h1>
+        <p>Research Paper Management System</p>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="landing-content">
+    <h2>Welcome! Choose an option to get started</h2>
+    
+    <!-- Options Grid -->
+    <div class="options-grid">
+      <!-- Option 1: Upload CSV -->
+      <div class="option-card upload-card">
+        <div class="card-icon">📁</div>
+        <h3>Upload CSV File</h3>
+        <p>Upload a Scopus CSV file to extract and manage Sharda University research papers and authors</p>
+        
+        <!-- Upload Area -->
+        <div 
+          class="upload-area"
+          [class.dragging]="isDragging"
+          [class.has-file]="selectedFile"
+          (dragover)="onDragOver($event)"
+          (dragleave)="onDragLeave($event)"
+          (drop)="onDrop($event)"
+        >
+          <!-- Initial State -->
+          <div *ngIf="!selectedFile && !isUploading" class="upload-content">
+            <div class="upload-icon-small">📄</div>
+            <p>Drag & drop CSV file here</p>
+            <span class="or-text">or</span>
+            <label class="file-input-label">
+              Browse Files
+              <input 
+                type="file" 
+                accept=".csv"
+                (change)="onFileSelected($event)"
+                hidden
+              />
+            </label>
+            <p class="file-hint">Only CSV files, max 10MB</p>
+          </div>
+
+          <!-- Selected File State -->
+          <div *ngIf="selectedFile && !isUploading && !uploadSuccess" class="file-info">
+            <div class="file-icon">✅</div>
+            <div class="file-details">
+              <span class="file-name">{{ selectedFile.name }}</span>
+              <span class="file-size">{{ (selectedFile.size / 1024).toFixed(2) }} KB</span>
+            </div>
+            <button class="remove-btn" (click)="clearFile()">✕</button>
+          </div>
+
+          <!-- Uploading State -->
+          <div *ngIf="isUploading" class="upload-progress">
+            <div class="spinner"></div>
+            <p>Processing CSV file...</p>
+          </div>
+
+          <!-- Success State -->
+          <div *ngIf="uploadSuccess && uploadResult" class="upload-complete">
+            <div class="success-icon">🎉</div>
+            <h4>Upload Successful!</h4>
+            <p class="success-message">{{ uploadResult.message }}</p>
+            <div class="result-stats">
+              <div class="stat">
+                <span class="stat-value">{{ uploadResult.data?.count || 0 }}</span>
+                <span class="stat-label">Sharda Authors</span>
+              </div>
+              <div class="stat">
+                <span class="stat-value">{{ uploadResult.data?.papersWithSharda || 0 }}</span>
+                <span class="stat-label">Papers Found</span>
+              </div>
+            </div>
+            <p class="redirect-message">Redirecting...</p>
+          </div>
+        </div>
+
+        <!-- Error Message -->
+        <div *ngIf="errorMessage" class="error-message">
+          <span class="error-icon">⚠️</span>
+          {{ errorMessage }}
+        </div>
+
+        <!-- Upload Button -->
+        <button 
+          *ngIf="selectedFile && !isUploading && !uploadSuccess"
+          class="upload-btn"
+          (click)="uploadFile()"
+        >
+          Process CSV File
+        </button>
+      </div>
+
+      <!-- Option 2: Scopus API -->
+      <div class="option-card api-card">
+        <div class="card-icon">🔍</div>
+        <h3>Scopus API Fetch</h3>
+        <p>Search and fetch research papers directly from Scopus API with automatic author and department extraction</p>
+        
+        <div class="api-features">
+          <div class="feature">
+            <span class="feature-icon">✓</span>
+            <span>Automatic author extraction</span>
+          </div>
+          <div class="feature">
+            <span class="feature-icon">✓</span>
+            <span>Department name lookup</span>
+          </div>
+          <div class="feature">
+            <span class="feature-icon">✓</span>
+            <span>Pagination support</span>
+          </div>
+          <div class="feature">
+            <span class="feature-icon">✓</span>
+            <span>Save to database</span>
+          </div>
+        </div>
+
+        <a routerLink="/scopus-fetch" class="api-btn">
+          Go to Scopus API →
+        </a>
+      </div>
+    </div>
+
+    <!-- Additional Links -->
+    <div class="additional-links">
+      <a routerLink="/papers" class="link-item">
+        <span class="link-icon">📋</span>
+        <span>View All Papers</span>
+      </a>
+      <a routerLink="/scopus-table" class="link-item">
+        <span class="link-icon">📊</span>
+        <span>Scopus API Table</span>
+      </a>
+    </div>
+  </main>
+
+  <!-- Footer -->
+  <footer class="landing-footer">
+    <p>Sharda University Research Paper Management System</p>
+  </footer>
+</div>
+

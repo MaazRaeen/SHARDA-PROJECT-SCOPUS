@@ -1,0 +1,511 @@
+<div class="paper-list-container">
+  <!-- Header -->
+  <header class="page-header">
+    <div class="header-content">
+      <h1>📚 Sharda University Papers</h1>
+      <p class="subtitle">Consolidated Research Publications with Authors</p>
+    </div>
+
+    <!-- Stats -->
+    <div class="stats">
+      <div class="stat-item">
+        <span class="stat-number">{{ papers.length }}</span>
+        <span class="stat-label">Papers</span>
+      </div>
+      <div class="stat-item">
+        <span class="stat-number">{{ getTotalAuthors() }}</span>
+        <span class="stat-label">Total Authors</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Filters Bar -->
+  <div class="filters-bar" *ngIf="papers.length > 0">
+    <div class="filter-group">
+      <label for="search">Search</label>
+      <input
+        type="text"
+        id="search"
+        [(ngModel)]="searchQuery"
+        (ngModelChange)="onSearchInput()"
+        placeholder="Search papers, authors, source..."
+        class="filter-input search-input"
+        (focus)="searchQuery && performSearch()"
+      />
+    </div>
+
+    <div class="filter-group">
+      <label for="department">Department</label>
+      <select
+        id="department"
+        [(ngModel)]="selectedDepartment"
+        (change)="onSchoolSelect()"
+        class="filter-select department-select"
+      >
+        <option value="All">All Departments</option>
+        <option *ngFor="let school of shardaSchools" [value]="school">{{ school }}</option>
+      </select>
+    </div>
+
+    <div class="filter-group">
+      <label for="year">Year</label>
+      <select
+        id="year"
+        [(ngModel)]="selectedYear"
+        (change)="onFilterChange()"
+        class="filter-select year-select"
+      >
+        <option value="">All Years</option>
+        <option *ngFor="let year of years" [value]="year">{{ year }}</option>
+      </select>
+    </div>
+
+    <div class="filter-group">
+      <label for="paperType">Paper Type</label>
+      <select
+        id="paperType"
+        [(ngModel)]="selectedPaperType"
+        (change)="onFilterChange()"
+        class="filter-select paper-type-select"
+      >
+        <option value="All">All Types</option>
+        <option *ngFor="let type of paperTypes" [value]="type">{{ type }}</option>
+      </select>
+    </div>
+
+    <button
+      class="action-btn clear-filter-btn"
+      (click)="clearFilters()"
+      *ngIf="hasActiveFilters()"
+    >
+      Clear Filters
+    </button>
+  </div>
+
+  <!-- Department-wise Popup Table (Large, above main table) -->
+  <div class="dept-popup-overlay" *ngIf="showDeptPopup" (click)="closeDeptPopup()">
+    <div class="dept-popup-container" (click)="$event.stopPropagation()">
+      <div class="dept-popup-header">
+        <div class="dept-header-content">
+          <h2>📋 {{ selectedSchoolName }}</h2>
+          <p class="dept-subtitle" *ngIf="selectedMatchedDept">
+            Department: <strong>{{ selectedMatchedDept }}</strong>
+          </p>
+          <span class="dept-count-badge">{{ deptMatchedPapers.length }} Papers Found</span>
+        </div>
+        <button class="close-btn large-close" (click)="closeDeptPopup()">×</button>
+      </div>
+      
+      <div class="dept-popup-content">
+        <div class="dept-table-container" *ngIf="deptMatchedPapers.length > 0">
+          <table class="dept-papers-table">
+            <thead>
+              <tr>
+                <th class="title-col">Paper Title</th>
+                <th class="year-col">Year</th>
+                <th class="type-col">Paper Type</th>
+                <th class="cited-col">Cited By</th>
+                <th class="source-col">Source</th>
+                <th class="author-col">Author 1</th>
+                <th class="author-col">Author 2</th>
+                <th class="author-col">Author 3</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let paper of deptMatchedPapers; let i = index" class="dept-paper-row" (click)="openPaperDetails(paper)">
+                <td class="title-cell">
+                  <div class="paper-title" title="{{ paper.paperTitle }}">
+                    {{ paper.paperTitle || 'N/A' }}
+                  </div>
+                </td>
+                <td class="year-cell">
+                  <span class="year-badge">{{ paper.year || 'N/A' }}</span>
+                </td>
+                <td class="type-cell">
+                  <span class="type-badge">{{ paper.paperType || 'N/A' }}</span>
+                </td>
+                <td class="cited-cell">
+                  <span class="cited-badge">{{ paper.citedBy || 0 }}</span>
+                </td>
+                <td class="source-cell">
+                  <div class="source-name" title="{{ paper.sourcePaper || paper.publisher }}">
+                    {{ paper.sourcePaper || paper.publisher || '-' }}
+                  </div>
+                </td>
+                <td class="author-cell">
+                  <div class="author-with-dept" *ngIf="paper.author1?.authorName">
+                    <div class="author-name">{{ paper.author1?.authorName }}</div>
+                    <div class="department-badge" *ngIf="paper.author1?.department">
+                      {{ paper.author1?.department }}
+                    </div>
+                  </div>
+                  <span *ngIf="!paper.author1?.authorName" class="empty-text">-</span>
+                </td>
+                <td class="author-cell">
+                  <div class="author-with-dept" *ngIf="paper.author2?.authorName">
+                    <div class="author-name">{{ paper.author2?.authorName }}</div>
+                    <div class="department-badge" *ngIf="paper.author2?.department">
+                      {{ paper.author2?.department }}
+                    </div>
+                  </div>
+                  <span *ngIf="!paper.author2?.authorName" class="empty-text">-</span>
+                </td>
+                <td class="author-cell">
+                  <div class="author-with-dept" *ngIf="paper.author3?.authorName">
+                    <div class="author-name">{{ paper.author3?.authorName }}</div>
+                    <div class="department-badge" *ngIf="paper.author3?.department">
+                      {{ paper.author3?.department }}
+                    </div>
+                  </div>
+                  <span *ngIf="!paper.author3?.authorName" class="empty-text">-</span>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        
+        <div class="dept-empty-state" *ngIf="deptMatchedPapers.length === 0">
+          <div class="empty-icon">📭</div>
+          <h3>No Papers Found</h3>
+          <p>No papers match the selected department/school criteria.</p>
+        </div>
+      </div>
+      
+      <div class="dept-popup-footer">
+        <button class="view-all-btn" (click)="closeDeptPopup()">
+          Close & Return to Main Table
+        </button>
+        <span class="dept-footer-info">
+          Showing all {{ deptMatchedPapers.length }} papers for {{ selectedSchoolName }}
+        </span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Search Results Popup -->
+  <div class="search-popup-overlay" *ngIf="showSearchPopup" (click)="closeSearchPopup()">
+    <div class="search-popup" (click)="$event.stopPropagation()">
+      <div class="popup-header">
+        <h3>Matched Paper</h3>
+        <button class="close-btn" (click)="closeSearchPopup()">×</button>
+      </div>
+      <div class="popup-content">
+        <div class="search-result-card" *ngIf="matchedPaper">
+          <table class="result-table">
+            <tr>
+              <td class="label">Paper Title</td>
+              <td class="value title-value">
+                <a *ngIf="matchedPaper.link" [href]="matchedPaper.link" target="_blank" class="paper-link">
+                  {{ matchedPaper.paperTitle || 'N/A' }}
+                </a>
+                <span *ngIf="!matchedPaper.link">{{ matchedPaper.paperTitle || 'N/A' }}</span>
+              </td>
+            </tr>
+            <tr>
+              <td class="label">Year</td>
+              <td class="value">
+                <span class="year-badge-sm">{{ matchedPaper.year || 'N/A' }}</span>
+              </td>
+            </tr>
+            <tr>
+              <td class="label">Paper Type</td>
+              <td class="value">
+                <span class="type-badge-sm">{{ matchedPaper.paperType || 'N/A' }}</span>
+              </td>
+            </tr>
+            <tr>
+              <td class="label">Cited By</td>
+              <td class="value">
+                <span class="cited-badge-sm">{{ matchedPaper.citedBy || 0 }}</span>
+              </td>
+            </tr>
+            <tr *ngIf="matchedPaper.link">
+              <td class="label">Link</td>
+              <td class="value">
+                <a [href]="matchedPaper.link" target="_blank" class="paper-link">{{ matchedPaper.link }}</a>
+              </td>
+            </tr>
+            <tr>
+              <td class="label">Source</td>
+              <td class="value source-value" [innerHTML]="highlightMatch(matchedPaper.sourcePaper || matchedPaper.publisher || '-')"></td>
+            </tr>
+            <tr>
+              <td class="label">Author 1</td>
+              <td class="value">
+                <span *ngIf="matchedPaper.author1?.authorName" [innerHTML]="highlightMatch(matchedPaper.author1?.authorName || '')"></span>
+                <span class="dept-badge" *ngIf="matchedPaper.author1?.department">{{ matchedPaper.author1?.department }}</span>
+                <span *ngIf="!matchedPaper.author1?.authorName" class="empty-text">-</span>
+              </td>
+            </tr>
+            <tr>
+              <td class="label">Author 2</td>
+              <td class="value">
+                <span *ngIf="matchedPaper.author2?.authorName" [innerHTML]="highlightMatch(matchedPaper.author2?.authorName || '')"></span>
+                <span class="dept-badge" *ngIf="matchedPaper.author2?.department">{{ matchedPaper.author2?.department }}</span>
+                <span *ngIf="!matchedPaper.author2?.authorName" class="empty-text">-</span>
+              </td>
+            </tr>
+            <tr>
+              <td class="label">Author 3</td>
+              <td class="value">
+                <span *ngIf="matchedPaper.author3?.authorName" [innerHTML]="highlightMatch(matchedPaper.author3?.authorName || '')"></span>
+                <span class="dept-badge" *ngIf="matchedPaper.author3?.department">{{ matchedPaper.author3?.department }}</span>
+                <span *ngIf="!matchedPaper.author3?.authorName" class="empty-text">-</span>
+              </td>
+            </tr>
+          </table>
+        </div>
+      </div>
+      <div class="popup-footer">
+        <button class="view-all-btn" (click)="closeSearchPopup()">
+          Close
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Active Filters Summary -->
+  <div class="active-filters" *ngIf="hasActiveFilters()">
+    <span class="filter-label">Active filters:</span>
+    <span class="filter-tag" *ngIf="selectedYear">
+      Year: {{ selectedYear }}
+    </span>
+    <span class="filter-tag" *ngIf="selectedPaperType !== 'All'">
+      Type: {{ selectedPaperType }}
+    </span>
+    <span class="filter-tag" *ngIf="searchQuery">
+      Search: "{{ searchQuery }}"
+    </span>
+  </div>
+
+  <!-- Actions Bar -->
+  <div class="actions-bar">
+    <a routerLink="/scopus-fetch" class="action-btn scopus-api-btn">
+      🔍 Scopus API Fetch
+    </a>
+    <button class="action-btn upload-btn" (click)="goToUpload()">
+      📤 Upload New CSV
+    </button>
+    <button
+      class="action-btn download-btn"
+      (click)="downloadCSV()"
+      [disabled]="papers.length === 0"
+    >
+      📥 Download CSV
+    </button>
+    <button
+      class="action-btn clear-btn"
+      (click)="clearAll()"
+      [disabled]="papers.length === 0"
+    >
+      🗑️ Clear All
+    </button>
+  </div>
+
+  <!-- Loading State -->
+  <div *ngIf="isLoading" class="loading-state">
+    <div class="spinner"></div>
+    <p>Loading papers...</p>
+  </div>
+
+  <!-- Error State -->
+  <div *ngIf="errorMessage && !isLoading" class="error-state">
+    <span class="error-icon">⚠️</span>
+    <p>{{ errorMessage }}</p>
+    <button class="retry-btn" (click)="loadPapers()">Try Again</button>
+  </div>
+
+  <!-- Empty State -->
+  <div *ngIf="!isLoading && !errorMessage && papers.length === 0" class="empty-state">
+    <div class="empty-icon">📄</div>
+    <h3>No Papers Found</h3>
+    <p>Upload a Scopus CSV file to extract Sharda University papers</p>
+    <button class="action-btn upload-btn" (click)="goToUpload()">
+      📤 Upload CSV
+    </button>
+  </div>
+
+  <!-- Papers Table -->
+  <div *ngIf="!isLoading && papers.length > 0" class="table-container">
+    <table class="papers-table">
+      <thead>
+        <tr>
+          <th class="title-col">Paper Title</th>
+          <th class="year-col">Year</th>
+          <th class="type-col">Paper Type</th>
+          <th class="cited-col">Cited By</th>
+          <th class="source-col">Source</th>
+          <th class="author-col">Author 1</th>
+          <th class="author-col">Author 2</th>
+          <th class="author-col">Author 3</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let paper of papers; let i = index" class="paper-row" (click)="openPaperDetails(paper)">
+          <td class="title-cell">
+            <div class="paper-title" title="{{ paper.paperTitle }}">
+              {{ paper.paperTitle || 'N/A' }}
+            </div>
+          </td>
+          <td class="year-cell">
+            <span class="year-badge">{{ paper.year || 'N/A' }}</span>
+          </td>
+          <td class="type-cell">
+            <span class="type-badge">{{ paper.paperType || 'N/A' }}</span>
+          </td>
+          <td class="cited-cell">
+            <span class="cited-badge">{{ paper.citedBy || 0 }}</span>
+          </td>
+          <td class="source-cell">
+            <div class="source-name" title="{{ paper.sourcePaper || paper.publisher }}">
+              {{ paper.sourcePaper || paper.publisher || '-' }}
+            </div>
+          </td>
+          <td class="author-cell">
+            <div class="author-with-dept" *ngIf="paper.author1?.authorName">
+              <div class="author-name">{{ paper.author1?.authorName }}</div>
+              <div class="department-badge" *ngIf="paper.author1?.department">
+                {{ paper.author1?.department }}
+              </div>
+            </div>
+            <span *ngIf="!paper.author1?.authorName" class="empty-text">-</span>
+          </td>
+          <td class="author-cell">
+            <div class="author-with-dept" *ngIf="paper.author2?.authorName">
+              <div class="author-name">{{ paper.author2?.authorName }}</div>
+              <div class="department-badge" *ngIf="paper.author2?.department">
+                {{ paper.author2?.department }}
+              </div>
+            </div>
+            <span *ngIf="!paper.author2?.authorName" class="empty-text">-</span>
+          </td>
+          <td class="author-cell">
+            <div class="author-with-dept" *ngIf="paper.author3?.authorName">
+              <div class="author-name">{{ paper.author3?.authorName }}</div>
+              <div class="department-badge" *ngIf="paper.author3?.department">
+                {{ paper.author3?.department }}
+              </div>
+            </div>
+            <span *ngIf="!paper.author3?.authorName" class="empty-text">-</span>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Paper Details Popup -->
+  <div class="search-popup-overlay" *ngIf="showPaperDetails" (click)="closePaperDetails()">
+    <div class="search-popup" (click)="$event.stopPropagation()">
+      <div class="popup-header">
+        <h3>Paper Details</h3>
+        <button class="close-btn" (click)="closePaperDetails()">×</button>
+      </div>
+      <div class="popup-content" *ngIf="selectedPaper">
+        <table class="result-table">
+          <tr>
+            <td class="label">Paper Title</td>
+            <td class="value title-value">
+              <a *ngIf="selectedPaper.link" [href]="selectedPaper.link" target="_blank" class="paper-link">
+                {{ selectedPaper.paperTitle || 'N/A' }}
+              </a>
+              <span *ngIf="!selectedPaper.link">{{ selectedPaper.paperTitle || 'N/A' }}</span>
+            </td>
+          </tr>
+          <tr>
+            <td class="label">Year</td>
+            <td class="value">
+              <span class="year-badge-sm">{{ selectedPaper.year || 'N/A' }}</span>
+            </td>
+          </tr>
+          <tr>
+            <td class="label">Paper Type</td>
+            <td class="value">
+              <span class="type-badge-sm">{{ selectedPaper.paperType || 'N/A' }}</span>
+            </td>
+          </tr>
+          <tr>
+            <td class="label">Cited By</td>
+            <td class="value">
+              <span class="cited-badge-sm">{{ selectedPaper.citedBy || 0 }}</span>
+            </td>
+          </tr>
+          <tr *ngIf="selectedPaper.link">
+            <td class="label">Link</td>
+            <td class="value">
+              <a [href]="selectedPaper.link" target="_blank" class="paper-link">{{ selectedPaper.link }}</a>
+            </td>
+          </tr>
+          <tr>
+            <td class="label">Source</td>
+            <td class="value source-value">{{ selectedPaper.sourcePaper || selectedPaper.publisher || '-' }}</td>
+          </tr>
+          <tr>
+            <td class="label">Publisher</td>
+            <td class="value">{{ selectedPaper.publisher || '-' }}</td>
+          </tr>
+          <tr *ngIf="selectedPaper.doi">
+            <td class="label">DOI</td>
+            <td class="value">{{ selectedPaper.doi }}</td>
+          </tr>
+          <tr>
+            <td class="label">Author 1</td>
+            <td class="value">
+              <span *ngIf="selectedPaper.author1?.authorName">{{ selectedPaper.author1?.authorName }}</span>
+              <span class="dept-badge" *ngIf="selectedPaper.author1?.department">{{ selectedPaper.author1?.department }}</span>
+              <span *ngIf="!selectedPaper.author1?.authorName" class="empty-text">-</span>
+            </td>
+          </tr>
+          <tr>
+            <td class="label">Author 2</td>
+            <td class="value">
+              <span *ngIf="selectedPaper.author2?.authorName">{{ selectedPaper.author2?.authorName }}</span>
+              <span class="dept-badge" *ngIf="selectedPaper.author2?.department">{{ selectedPaper.author2?.department }}</span>
+              <span *ngIf="!selectedPaper.author2?.authorName" class="empty-text">-</span>
+            </td>
+          </tr>
+          <tr>
+            <td class="label">Author 3</td>
+            <td class="value">
+              <span *ngIf="selectedPaper.author3?.authorName">{{ selectedPaper.author3?.authorName }}</span>
+              <span class="dept-badge" *ngIf="selectedPaper.author3?.department">{{ selectedPaper.author3?.department }}</span>
+              <span *ngIf="!selectedPaper.author3?.authorName" class="empty-text">-</span>
+            </td>
+          </tr>
+          <!-- Additional Authors (beyond 3) -->
+          <tr *ngIf="selectedPaper.authorCount && selectedPaper.authorCount > 3">
+            <td class="label">Additional Authors ({{ selectedPaper.authorCount - 3 }})</td>
+            <td class="value">
+              <div class="additional-authors-list">
+                <span *ngFor="let author of getAdditionalAuthors(selectedPaper); let last = last">
+                  <span class="author-name">{{ author.authorName }}</span>
+                  <span class="dept-badge" *ngIf="author.department">{{ author.department }}</span><span *ngIf="!last">, </span>
+                </span>
+              </div>
+            </td>
+          </tr>
+        </table>
+      </div>
+      <div class="popup-footer">
+        <button class="view-all-btn" (click)="closePaperDetails()">
+          Close
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Footer Navigation -->
+  <footer class="page-footer">
+    <a routerLink="/upload" class="back-link">
+      ← Back to Upload
+    </a>
+    <div class="footer-links">
+      <a routerLink="/scopus-fetch" class="back-link">
+        🔍 Scopus API Fetch
+      </a>
+      <a routerLink="/scopus-table" class="back-link">
+        📊 Scopus API Table
+      </a>
+    </div>
+  </footer>
+</div>
+
